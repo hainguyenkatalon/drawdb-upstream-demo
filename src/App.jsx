@@ -1,35 +1,33 @@
 import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
+import { useLayoutEffect } from "react";
 import Editor from "./pages/Editor";
-import Survey from "./pages/Survey";
 import BugReport from "./pages/BugReport";
-import Shortcuts from "./pages/Shortcuts";
 import Templates from "./pages/Templates";
-import { useEffect } from "react";
 import LandingPage from "./pages/LandingPage";
+import SettingsContextProvider from "./context/SettingsContext";
+import NotFound from "./pages/NotFound";
 
-const Wrapper = ({ children }) => {
-  const location = useLocation();
-  useEffect(() => {
-    window.scroll(0, 0);
-  }, [location.pathname]);
-  return children;
-};
-
-function App() {
+export default function App() {
   return (
-    <BrowserRouter>
-      <Wrapper>
+    <SettingsContextProvider>
+      <BrowserRouter>
+        <RestoreScroll />
         <Routes>
           <Route path="/" element={<LandingPage />} />
           <Route path="/editor" element={<Editor />} />
-          <Route path="/survey" element={<Survey />} />
-          <Route path="/shortcuts" element={<Shortcuts />} />
-          <Route path="/bug_report" element={<BugReport />} />
+          <Route path="/bug-report" element={<BugReport />} />
           <Route path="/templates" element={<Templates />} />
+          <Route path="*" element={<NotFound />} />
         </Routes>
-      </Wrapper>
-    </BrowserRouter>
+      </BrowserRouter>
+    </SettingsContextProvider>
   );
 }
 
-export default App;
+function RestoreScroll() {
+  const location = useLocation();
+  useLayoutEffect(() => {
+    window.scroll(0, 0);
+  }, [location.pathname]);
+  return null;
+}

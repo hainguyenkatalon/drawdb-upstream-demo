@@ -1,9 +1,14 @@
-import { calcPath } from "../utils";
+import {
+  tableFieldHeight,
+  tableHeaderHeight,
+  noteWidth,
+  noteRadius,
+  noteFold,
+  gridSize,
+  gridCircleRadius,
+} from "../data/constants";
 
-export function Thumbnail({ diagram, i, zoom }) {
-  const translateX = 32 * zoom;
-  const translateY = 32 * zoom;
-  const theme = localStorage.getItem("theme");
+export default function Thumbnail({ diagram, i, zoom, theme }) {
   return (
     <svg
       className={`${
@@ -12,21 +17,21 @@ export function Thumbnail({ diagram, i, zoom }) {
     >
       <defs>
         <pattern
-          id={"pattern-circles-" + i}
-          x="0"
-          y="0"
-          width="10"
-          height="10"
+          id={"pattern-grid-" + i}
+          x={-gridCircleRadius}
+          y={-gridCircleRadius}
+          width={gridSize * zoom}
+          height={gridSize * zoom}
           patternUnits="userSpaceOnUse"
           patternContentUnits="userSpaceOnUse"
         >
           <circle
-            id={"pattern-circle-" + i}
-            cx="2"
-            cy="2"
-            r="0.4"
+            cx={gridCircleRadius * zoom}
+            cy={gridCircleRadius * zoom}
+            r={gridCircleRadius * zoom}
             fill="rgb(99, 152, 191)"
-          ></circle>
+            opacity="1"
+          />
         </pattern>
       </defs>
       <rect
@@ -34,11 +39,11 @@ export function Thumbnail({ diagram, i, zoom }) {
         y="0"
         width="100%"
         height="100%"
-        fill={"url(#pattern-circles-" + i + ")"}
+        fill={"url(#pattern-grid-" + i + ")"}
       ></rect>
       <g
         style={{
-          transform: `translate(${translateX}px, ${translateY}px) scale(${zoom})`,
+          transform: `scale(${zoom})`,
         }}
       >
         {diagram.subjectAreas?.map((a) => (
@@ -49,9 +54,7 @@ export function Thumbnail({ diagram, i, zoom }) {
             width={a.width > 0 ? a.width : 0}
             height={a.height > 0 ? a.height : 0}
           >
-            <div
-              className={`border border-slate-400 w-full h-full rounded-sm relative`}
-            >
+            <div className="border border-slate-400 w-full h-full rounded-xs relative">
               <div
                 className="opacity-40 w-fill h-full"
                 style={{ backgroundColor: a.color }}
@@ -63,7 +66,8 @@ export function Thumbnail({ diagram, i, zoom }) {
           </foreignObject>
         ))}
         {diagram.tables?.map((table, i) => {
-          const height = table.fields.length * 36 + 50 + 7;
+          const height =
+            table.fields.length * tableFieldHeight + tableHeaderHeight + 7;
           return (
             <foreignObject
               x={table.x}
@@ -82,7 +86,7 @@ export function Thumbnail({ diagram, i, zoom }) {
                 <div
                   className="h-2 w-full rounded-t-sm"
                   style={{ backgroundColor: table.color }}
-                ></div>
+                />
                 <div className="rounded-b-[3px]">
                   <div
                     className={`font-bold py-1 px-2 border-b ${
@@ -100,7 +104,7 @@ export function Thumbnail({ diagram, i, zoom }) {
                     >
                       <div className="flex items-center justify-start">
                         <div
-                          className={`w-[6px] h-[6px] bg-[#2f68ad] opacity-80 z-50 rounded-full me-2`}
+                          className={`w-[6px] h-[6px] bg-[#2f68adcc] rounded-full me-2`}
                         ></div>
                         <div>{f.name}</div>
                       </div>
@@ -112,56 +116,37 @@ export function Thumbnail({ diagram, i, zoom }) {
             </foreignObject>
           );
         })}
-        {diagram.relationships?.map((e, i) => (
-          <path
-            key={i}
-            d={calcPath(
-              e.startX,
-              e.endX,
-              e.startY - translateY / zoom,
-              e.endY - (translateY / zoom) * 0.5,
-              e.startFieldId,
-              e.endFieldId
-            )}
-            fill="none"
-            strokeWidth={1}
-            stroke="#ddd"
-          />
-        ))}
         {diagram.notes?.map((n) => {
           const x = n.x;
           const y = n.y;
-          const w = 180;
-          const r = 3;
-          const fold = 24;
           const h = n.height;
           return (
             <g key={n.id}>
               <path
-                d={`M${x + fold} ${y} L${x + w - r} ${y} A${r} ${r} 0 0 1 ${
-                  x + w
-                } ${y + r} L${x + w} ${y + h - r} A${r} ${r} 0 0 1 ${
-                  x + w - r
-                } ${y + h} L${x + r} ${y + h} A${r} ${r} 0 0 1 ${x} ${
-                  y + h - r
-                } L${x} ${y + fold}`}
+                d={`M${x + noteFold} ${y} L${x + noteWidth - noteRadius} ${y} A${noteRadius} ${noteRadius} 0 0 1 ${
+                  x + noteWidth
+                } ${y + noteRadius} L${x + noteWidth} ${y + h - noteRadius} A${noteRadius} ${noteRadius} 0 0 1 ${
+                  x + noteWidth - noteRadius
+                } ${y + h} L${x + noteRadius} ${y + h} A${noteRadius} ${noteRadius} 0 0 1 ${x} ${
+                  y + h - noteRadius
+                } L${x} ${y + noteFold}`}
                 fill={n.color}
                 stroke="rgb(168 162 158)"
                 strokeLinejoin="round"
                 strokeWidth="0.5"
               />
               <path
-                d={`M${x} ${y + fold} L${x + fold - r} ${
-                  y + fold
-                } A${r} ${r} 0 0 0 ${x + fold} ${y + fold - r} L${
-                  x + fold
-                } ${y} L${x} ${y + fold} Z`}
+                d={`M${x} ${y + noteFold} L${x + noteFold - noteRadius} ${
+                  y + noteFold
+                } A${noteRadius} ${noteRadius} 0 0 0 ${x + noteFold} ${y + noteFold - noteRadius} L${
+                  x + noteFold
+                } ${y} L${x} ${y + noteFold} Z`}
                 fill={n.color}
                 stroke={"rgb(168 162 158)"}
                 strokeLinejoin="round"
                 strokeWidth="0.5"
               />
-              <foreignObject x={x} y={y} width={w} height={h}>
+              <foreignObject x={x} y={y} width={noteWidth} height={h}>
                 <div className="text-gray-900 w-full h-full px-4 py-2">
                   <label htmlFor={`note_${n.id}`} className="ms-4">
                     {n.title}

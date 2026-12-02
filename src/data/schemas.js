@@ -1,7 +1,7 @@
-const tableSchema = {
+export const tableSchema = {
   type: "object",
   properties: {
-    id: { type: "integer" },
+    id: { type: ["integer", "string"] },
     name: { type: "string" },
     x: { type: "number" },
     y: { type: "number" },
@@ -10,6 +10,7 @@ const tableSchema = {
       items: {
         type: "object",
         properties: {
+          id: { type: ["integer", "string"] },
           name: { type: "string" },
           type: { type: "string" },
           default: { type: "string" },
@@ -23,6 +24,7 @@ const tableSchema = {
           values: { type: "array", items: { type: "string" } },
         },
         required: [
+          "id",
           "name",
           "type",
           "default",
@@ -36,6 +38,7 @@ const tableSchema = {
       },
     },
     comment: { type: "string" },
+    locked: { type: "boolean" },
     indices: {
       type: "array",
       items: {
@@ -53,10 +56,14 @@ const tableSchema = {
     },
     color: { type: "string", pattern: "^#[0-9a-fA-F]{6}$" },
   },
+  inherits: {
+    type: "array",
+    items: { type: ["string"] },
+  },
   required: ["id", "name", "x", "y", "fields", "comment", "indices", "color"],
 };
 
-const areaSchema = {
+export const areaSchema = {
   type: "object",
   properties: {
     id: { type: "integer" },
@@ -65,12 +72,13 @@ const areaSchema = {
     y: { type: "number" },
     width: { type: "number" },
     height: { type: "number" },
+    locked: { type: "boolean" },
     color: { type: "string", pattern: "^#[0-9a-fA-F]{6}$" },
   },
   required: ["id", "name", "x", "y", "width", "height", "color"],
 };
 
-const noteSchema = {
+export const noteSchema = {
   type: "object",
   properties: {
     id: { type: "integer" },
@@ -80,11 +88,12 @@ const noteSchema = {
     content: { type: "string" },
     color: { type: "string", pattern: "^#[0-9a-fA-F]{6}$" },
     height: { type: "number" },
+    locked: { type: "boolean" },
   },
   required: ["id", "x", "y", "title", "content", "color", "height"],
 };
 
-const typeSchema = {
+export const typeSchema = {
   type: "object",
   properties: {
     name: { type: "string" },
@@ -108,7 +117,18 @@ const typeSchema = {
   required: ["name", "fields", "comment"],
 };
 
-const jsonSchema = {
+export const enumSchema = {
+  type: "object",
+  properties: {
+    name: { type: "string" },
+    values: {
+      type: "array",
+      items: { type: "string" },
+    },
+  },
+};
+
+export const jsonSchema = {
   type: "object",
   properties: {
     tables: {
@@ -120,19 +140,14 @@ const jsonSchema = {
       items: {
         type: "object",
         properties: {
-          startTableId: { type: "integer" },
-          startFieldId: { type: "integer" },
-          endTableId: { type: "integer" },
-          endFieldId: { type: "integer" },
-          startX: { type: "number" },
-          startY: { type: "number" },
-          endX: { type: "number" },
-          endY: { type: "number" },
+          startTableId: { type: ["integer", "string"] },
+          startFieldId: { type: ["integer", "string"] },
+          endTableId: { type: ["integer", "string"] },
+          endFieldId: { type: ["integer", "string"] },
           name: { type: "string" },
           cardinality: { type: "string" },
           updateConstraint: { type: "string" },
           deleteConstraint: { type: "string" },
-          mandatory: { type: "boolean" },
           id: { type: "integer" },
         },
         required: [
@@ -140,15 +155,10 @@ const jsonSchema = {
           "startFieldId",
           "endTableId",
           "endFieldId",
-          "startX",
-          "startY",
-          "endX",
-          "endY",
           "name",
           "cardinality",
           "updateConstraint",
           "deleteConstraint",
-          "mandatory",
           "id",
         ],
       },
@@ -161,12 +171,21 @@ const jsonSchema = {
       type: "array",
       items: { ...areaSchema },
     },
+    types: {
+      type: "array",
+      items: { ...typeSchema },
+    },
+    enums: {
+      type: "array",
+      items: { ...enumSchema },
+    },
     title: { type: "string" },
+    database: { type: "string" },
   },
   required: ["tables", "relationships", "notes", "subjectAreas"],
 };
 
-const ddbSchema = {
+export const ddbSchema = {
   type: "object",
   properties: {
     author: { type: "string" },
@@ -175,13 +194,4 @@ const ddbSchema = {
     date: { type: "string" },
     ...jsonSchema.properties,
   },
-};
-
-export {
-  jsonSchema,
-  ddbSchema,
-  tableSchema,
-  noteSchema,
-  areaSchema,
-  typeSchema,
 };
