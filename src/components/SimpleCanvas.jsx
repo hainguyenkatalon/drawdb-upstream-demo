@@ -1,26 +1,45 @@
 import { useEffect, useState, useRef } from "react";
-import { Cardinality } from "../data/data";
-import { calcPath } from "../utils";
+import {
+  Cardinality,
+  tableColorStripHeight,
+  tableFieldHeight,
+  tableHeaderHeight,
+  tableWidth,
+} from "../data/constants";
+import { calcPath } from "../utils/calcPath";
 
 function Table({ table, grab }) {
   const [isHovered, setIsHovered] = useState(false);
   const [hoveredField, setHoveredField] = useState(-1);
-  const height = table.fields.length * 36 + 50 + 7;
+  const height =
+    table.fields.length * tableFieldHeight +
+    tableHeaderHeight +
+    tableColorStripHeight;
+
   return (
     <foreignObject
       key={table.name}
       x={table.x}
       y={table.y}
-      width={200}
+      width={tableWidth}
       height={height}
       className="drop-shadow-lg rounded-md cursor-move"
-      onMouseDown={grab}
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
+      onPointerDown={(e) => {
+        // Required for onPointerLeave to trigger when a touch pointer leaves
+        // https://stackoverflow.com/a/70976017/1137077
+        e.target.releasePointerCapture(e.pointerId);
+
+        if (!e.isPrimary) return;
+
+        grab(e);
+      }}
+      onPointerEnter={(e) => e.isPrimary && setIsHovered(true)}
+      onPointerLeave={(e) => e.isPrimary && setIsHovered(false)}
     >
       <div
-        className={`border-2 ${isHovered ? "border-dashed border-blue-500" : "border-zinc-300"
-          } select-none rounded-lg w-full bg-zinc-100 text-zinc-800`}
+        className={`border-2 ${
+          isHovered ? "border-dashed border-blue-500" : "border-zinc-300"
+        } select-none rounded-lg w-full bg-zinc-100 text-zinc-800`}
       >
         <div
           className={`h-[10px] w-full rounded-t-md`}
@@ -32,14 +51,20 @@ function Table({ table, grab }) {
         {table.fields.map((e, i) => (
           <div
             key={i}
-            className={`${i === table.fields.length - 1 ? "" : "border-b border-gray-400"
-              } h-[36px] px-2 py-1 flex justify-between`}
-            onMouseEnter={() => setHoveredField(i)}
-            onMouseLeave={() => setHoveredField(-1)}
+            className={`${
+              i === table.fields.length - 1 ? "" : "border-b border-gray-400"
+            } h-[36px] px-2 py-1 flex justify-between`}
+            onPointerEnter={(e) => e.isPrimary && setHoveredField(i)}
+            onPointerLeave={(e) => e.isPrimary && setHoveredField(-1)}
+            onPointerDown={(e) => {
+              // Required for onPointerLeave to trigger when a touch pointer leaves
+              // https://stackoverflow.com/a/70976017/1137077
+              e.target.releasePointerCapture(e.pointerId);
+            }}
           >
             <div className={hoveredField === i ? "text-zinc-500" : ""}>
               <button
-                className={`w-[9px] h-[9px] bg-[#2f68ad] opacity-80 z-50 rounded-full me-2`}
+                className={`w-[9px] h-[9px] bg-[#2f68adcc] rounded-full me-2`}
               />
               {e.name}
             </div>
@@ -51,7 +76,7 @@ function Table({ table, grab }) {
   );
 }
 
-function Relationship({ relationship }) {
+function Relationship({ relationship, tables }) {
   const pathRef = useRef();
   let start = { x: 0, y: 0 };
   let end = { x: 0, y: 0 };
@@ -92,24 +117,28 @@ function Relationship({ relationship }) {
   }
 
   return (
-    <g className="select-none" onClick={() => console.log(pathRef.current)}>
+    <g className="select-none">
       <path
         ref={pathRef}
-        d={calcPath(
-          relationship.startX,
-          relationship.endX,
-          relationship.startY,
-          relationship.endY,
-          relationship.startFieldId,
-          relationship.endFieldId
-        )}
+        d={calcPath({
+          startFieldIndex: relationship.startFieldId,
+          endFieldIndex: relationship.endFieldId,
+          startTable: {
+            x: tables[relationship.startTableId].x,
+            y: tables[relationship.startTableId].y,
+          },
+          endTable: {
+            x: tables[relationship.endTableId].x,
+            y: tables[relationship.endTableId].y,
+          },
+        })}
         stroke="gray"
         fill="none"
         strokeWidth={2}
       />
       {pathRef.current && (
         <>
-          <circle cx={start.x} cy={start.y} r="12" fill="grey"></circle>
+          <circle cx={start.x} cy={start.y} r="12" fill="grey" />
           <text
             x={start.x}
             y={start.y}
@@ -120,7 +149,7 @@ function Relationship({ relationship }) {
           >
             {cardinalityStart}
           </text>
-          <circle cx={end.x} cy={end.y} r="12" fill="grey"></circle>
+          <circle cx={end.x} cy={end.y} r="12" fill="grey" />
           <text
             x={end.x}
             y={end.y}
@@ -139,7 +168,6 @@ function Relationship({ relationship }) {
 
 export default function SimpleCanvas({ diagram, zoom }) {
   const [tables, setTables] = useState(diagram.tables);
-  const [relationships, setRelationships] = useState(diagram.relationships);
   const [dragging, setDragging] = useState(-1);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
 
@@ -156,39 +184,9 @@ export default function SimpleCanvas({ diagram, zoom }) {
       const dx = e.clientX - offset.x;
       const dy = e.clientY - offset.y;
       setTables((prev) =>
-        prev.map((table, i) => {
-          if (i === dragging) {
-            setRelationships((prev) =>
-              prev.map((r) => {
-                if (r.startTableId === i) {
-                  return {
-                    ...r,
-                    startX: dx + 15,
-                    startY: dy + r.startFieldId * 36 + 69,
-                    endX: tables[r.endTableId].x + 15,
-                    endY: tables[r.endTableId].y + r.endFieldId * 36 + 69,
-                  };
-                } else if (r.endTableId === i) {
-                  return {
-                    ...r,
-                    startX: tables[r.startTableId].x + 15,
-                    startY: tables[r.startTableId].y + r.startFieldId * 36 + 69,
-                    endX: dx + 15,
-                    endY: dy + r.endFieldId * 36 + 69,
-                  };
-                }
-                return r;
-              })
-            );
-
-            return {
-              ...table,
-              x: dx,
-              y: dy,
-            };
-          }
-          return table;
-        })
+        prev.map((table, i) =>
+          i === dragging ? { ...table, x: dx, y: dy } : table,
+        ),
       );
     }
   };
@@ -200,10 +198,10 @@ export default function SimpleCanvas({ diagram, zoom }) {
 
   return (
     <svg
-      className="w-full h-full cursor-grab"
-      onMouseUp={releaseTable}
-      onMouseMove={moveTable}
-      onMouseLeave={releaseTable}
+      className="w-full h-full cursor-grab rounded-3xl"
+      onPointerUp={(e) => e.isPrimary && releaseTable()}
+      onPointerMove={(e) => e.isPrimary && moveTable(e)}
+      onPointerLeave={(e) => e.isPrimary && releaseTable()}
     >
       <defs>
         <pattern
@@ -231,15 +229,17 @@ export default function SimpleCanvas({ diagram, zoom }) {
         height="100%"
         fill="url(#pattern-circles)"
       ></rect>
-      <g style={{
-        transform: `scale(${zoom})`,
-        transformOrigin: "top left",
-      }}>
+      <g
+        style={{
+          transform: `scale(${zoom})`,
+          transformOrigin: "top left",
+        }}
+      >
+        {diagram.relationships.map((r, i) => (
+          <Relationship key={i} relationship={r} tables={tables} />
+        ))}
         {tables.map((t, i) => (
           <Table key={i} table={t} grab={(e) => grabTable(e, i)} />
-        ))}
-        {relationships.map((r, i) => (
-          <Relationship key={i} relationship={r} />
         ))}
       </g>
     </svg>
